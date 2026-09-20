@@ -1,5 +1,6 @@
 from ingestion.loader import load_nsl_kdd
 from detection.detector import prepare_features, train_model
+from reasoning.explainer import explain
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import confusion_matrix
 import pandas as pd
@@ -31,3 +32,6 @@ tableau_matrice = pd.DataFrame(
 
 print("\nMatrice de confusion :")
 print(tableau_matrice)
+
+data_reset = data_test.reset_index(drop=True)
+explain(data_reset.head(10), predictions[:10])
