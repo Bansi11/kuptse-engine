@@ -1,27 +1,32 @@
 from ingestion.loader import load_nsl_kdd
-from detection.detector import detect_anomalies
+from detection.detector import prepare_features, train_model
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import confusion_matrix
+import pandas as pd
 
 data = load_nsl_kdd("nsl_kdd_train.csv")
-   print(data.columns.tolist())
 
-vrai_label = data["label"].apply(lambda x: 1 if x == "normal" else -1)
-proportion_anomalies = (vrai_label == -1).mean()
-print(f"Proportion réelle d'anomalies : {proportion_anomalies:.2f}")
+data_train, data_test = train_test_split(data, test_size=0.2, random_state=42)
 
-predictions = detect_anomalies(data, contamination=proportion_anomalies)
+features_train, frequences = prepare_features(data_train)
+features_test = prepare_features(data_test, frequences)[0]
 
-correct = (predictions == vrai_label).sum()
-total = len(vrai_label)
-print(f"Le modèle a correctement classé {correct} lignes sur {total}.")
+contamination = (data_train["label"] != "normal").mean()
 
-from sklearn.metrics import classification_report, confusion_matrix
+model = train_model(features_train, contamination=contamination)
+predictions = model.predict(features_test)
 
-import pandas as pd
-matrice = confusion_matrix(vrai_label, predictions, labels=[1, -1])
+vrai_label_test = (data_test["label"].apply(lambda x: 1 if x == "normal" else -1))
+
+correct = (predictions == vrai_label_test).sum()
+total = len(vrai_label_test)
+print(f"model accuracy: {correct / total}")
+
+matrice = confusion_matrix(vrai_label_test, predictions)
 tableau_matrice = pd.DataFrame(
     matrice,
-    index=["Reel : normal", "Reel : anomalie"],
-    columns=["Predit : normal", "predit : anomalie"]
+    index=["Real: normal", "Real: anomaly"],
+    columns=["Predicted: normal", "Predicted: anomaly"]
 )
 
 print("\nMatrice de confusion :")
